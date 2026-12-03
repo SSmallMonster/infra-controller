@@ -368,7 +368,8 @@ fn exploration_error_type(error: &str) -> String {
 fn vendor(vendor: BMCVendor) -> Option<String> {
     let maker = match vendor {
         BMCVendor::Lenovo | BMCVendor::LenovoAMI => BMCVendor::Lenovo,
-        maker @ (BMCVendor::GigaComputing
+        maker @ (BMCVendor::Asus
+        | BMCVendor::GigaComputing
         | BMCVendor::Dell
         | BMCVendor::Supermicro
         | BMCVendor::Hpe

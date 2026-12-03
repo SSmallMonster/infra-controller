@@ -35,6 +35,7 @@ use std::fmt;
 pub enum BMCVendor {
     Lenovo,
     LenovoAMI,
+    Asus,
     GigaComputing,
     Dell,
     Supermicro,
@@ -60,6 +61,7 @@ impl From<&str> for BMCVendor {
         match s.to_lowercase().as_str() {
             "lenovo" => BMCVendor::Lenovo,
             "lenovoami" => BMCVendor::LenovoAMI,
+            "asus" | "asusgb300" => BMCVendor::Asus,
             "gigacomputing" => BMCVendor::GigaComputing,
             "dell" => BMCVendor::Dell,
             "supermicro" => BMCVendor::Supermicro,
@@ -169,6 +171,7 @@ impl BMCVendor {
             "NVIDIA" => BMCVendor::Nvidia,
             "Supermicro" => BMCVendor::Supermicro,
             "Giga Computing" => BMCVendor::GigaComputing,
+            "ASUSTek COMPUTER INC." | "ASUSTeK COMPUTER INC." => BMCVendor::Asus,
             "HPE" => BMCVendor::Hpe,
             _ => BMCVendor::Unknown,
         }
@@ -179,6 +182,7 @@ impl BMCVendor {
         match self {
             BMCVendor::Lenovo => "Lenovo",
             BMCVendor::LenovoAMI => "LenovoAMI",
+            BMCVendor::Asus => "Asus",
             BMCVendor::GigaComputing => "GigaComputing",
             BMCVendor::Dell => "Dell",
             BMCVendor::Supermicro => "Supermicro",

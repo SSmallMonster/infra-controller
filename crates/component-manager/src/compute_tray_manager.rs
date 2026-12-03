@@ -43,6 +43,7 @@ impl From<bmc_vendor::BMCVendor> for ComputeTrayVendor {
             bmc_vendor::BMCVendor::Supermicro => Self::Supermicro,
             bmc_vendor::BMCVendor::Nvidia => Self::Nvidia,
             bmc_vendor::BMCVendor::LenovoAMI
+            | bmc_vendor::BMCVendor::Asus
             | bmc_vendor::BMCVendor::GigaComputing
             | bmc_vendor::BMCVendor::Liteon
             | bmc_vendor::BMCVendor::Delta
@@ -259,6 +260,7 @@ mod tests {
             }
 
             "unsupported compute tray vendors" {
+                BMCVendor::Asus => ComputeTrayVendor::Unknown,
                 BMCVendor::LenovoAMI => ComputeTrayVendor::Unknown,
                 BMCVendor::GigaComputing => ComputeTrayVendor::Unknown,
                 BMCVendor::Liteon => ComputeTrayVendor::Unknown,
