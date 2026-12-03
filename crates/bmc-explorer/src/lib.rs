@@ -143,8 +143,15 @@ fn should_fetch_bf4_chassis_except_irot_nic(odata_id: &ODataId) -> bool {
     odata_id.last_segment() != Some("BlueField_IRoT_NIC_0")
 }
 
-/// Builds the chassis exploration config shared by [`nv_generate_exploration_report`]
-/// and the [`detect_hw_type`] accessor, so detection cannot drift between them.
+/// Whether this endpoint must avoid `$expand` for complete Chassis members.
+pub(crate) fn should_restrict_expand<B: Bmc>(root: &ServiceRoot<B>) -> bool {
+    // ASUS GB300 uses the same AMI firmware family as the supported GB300
+    // platforms, but advertises itself as ASUSTek rather than AMI. Its
+    // expanded Chassis members omit required fields such as `Id`; standalone
+    // member GETs are complete, so exploration must use those instead.
+    root.vendor() == Some(Vendor::new("ASUSTek COMPUTER INC."))
+}
+
 fn build_chassis_explore_config<B: Bmc>(root: &ServiceRoot<B>) -> chassis::Config {
     let is_nvidia_vendor = root.vendor() == Some(Vendor::new("Nvidia"))
         || root.vendor() == Some(Vendor::new("NVIDIA"));
@@ -195,6 +202,9 @@ pub async fn nv_generate_exploration_report<B: Bmc>(
     config: &Config<'_, B>,
 ) -> Result<EndpointExplorationReport, Error<B>> {
     let chassis_explore_config = build_chassis_explore_config(&root);
+    if should_restrict_expand(&root) {
+        root = root.as_ref().clone().restrict_expand().into();
+    }
     let mut explored_chassis =
         ExploredChassisCollection::explore(&root, &chassis_explore_config).await?;
     let explored_inventories = ExploredInventories::explore(&root).await?;
