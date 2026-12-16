@@ -48,6 +48,7 @@ pub enum HwType {
     LenovoAmi,
     GigaComputingAmi,
     LenovoGb300,
+    AsusGb300,
     SupermicroGb300,
     Supermicro,
     Viking,
@@ -72,6 +73,7 @@ impl HwType {
             Self::LenovoAmi => Some(bmc_vendor::BMCVendor::LenovoAMI),
             Self::GigaComputingAmi => Some(bmc_vendor::BMCVendor::GigaComputing),
             Self::LenovoGb300 => Some(bmc_vendor::BMCVendor::LenovoAMI),
+            Self::AsusGb300 => Some(bmc_vendor::BMCVendor::Asus),
             // SMC GB300 runs a Supermicro (OpenBMC) host BMC.
             Self::SupermicroGb300 => Some(bmc_vendor::BMCVendor::Supermicro),
             Self::LiteonPowerShelf => Some(bmc_vendor::BMCVendor::Liteon),
@@ -106,6 +108,8 @@ impl HwType {
             Self::LenovoAmi => Some(BiosAttr::new_str("EndlessBoot", "Enabled")),
             Self::GigaComputingAmi => Some(BiosAttr::new_str("GBT0183", "Enabled")),
             Self::LenovoGb300 => Some(BiosAttr::new_int("LEM0003", 50)),
+            // ASUS GB300 BIOS has no LEM0001/LEM0003 (or another infinite-boot) attribute.
+            Self::AsusGb300 => None,
             // TODO(smc): confirm the SMC GB300 infinite-boot BIOS attribute from the tray BIOS.
             Self::SupermicroGb300 => None,
             Self::LiteonPowerShelf => None,
@@ -199,6 +203,7 @@ mod tests {
                 HwType::LenovoAmi => Some(BMCVendor::LenovoAMI),
                 HwType::GigaComputingAmi => Some(BMCVendor::GigaComputing),
                 HwType::LenovoGb300 => Some(BMCVendor::LenovoAMI),
+                HwType::AsusGb300 => Some(BMCVendor::Asus),
                 HwType::SupermicroGb300 => Some(BMCVendor::Supermicro),
                 HwType::Supermicro => Some(BMCVendor::Supermicro),
                 HwType::Viking => Some(BMCVendor::Nvidia),

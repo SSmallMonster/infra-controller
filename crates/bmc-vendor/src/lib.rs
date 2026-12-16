@@ -35,6 +35,7 @@ use std::fmt;
 pub enum BMCVendor {
     Lenovo,
     LenovoAMI,
+    Asus,
     GigaComputing,
     Dell,
     Supermicro,
@@ -60,6 +61,7 @@ impl From<&str> for BMCVendor {
         match s.to_lowercase().as_str() {
             "lenovo" => BMCVendor::Lenovo,
             "lenovoami" => BMCVendor::LenovoAMI,
+            "asus" | "asusgb300" => BMCVendor::Asus,
             "gigacomputing" => BMCVendor::GigaComputing,
             "dell" => BMCVendor::Dell,
             "supermicro" => BMCVendor::Supermicro,
@@ -160,15 +162,17 @@ impl DpuModel {
 }
 
 impl BMCVendor {
-    /// From the string libudev returns querying the dmi subsystem
+    /// From the string libudev returns querying the dmi subsystem.
+    /// SMBIOS strings can carry trailing padding (ASUS pads its manufacturer).
     pub fn from_udev_dmi(s: &str) -> BMCVendor {
-        match s {
+        match s.trim() {
             "Lenovo" => BMCVendor::Lenovo,
             "Dell Inc." => BMCVendor::Dell,
             "https://www.mellanox.com" => BMCVendor::Nvidia,
             "NVIDIA" => BMCVendor::Nvidia,
             "Supermicro" => BMCVendor::Supermicro,
             "Giga Computing" => BMCVendor::GigaComputing,
+            "ASUSTek COMPUTER INC." | "ASUSTeK COMPUTER INC." => BMCVendor::Asus,
             "HPE" => BMCVendor::Hpe,
             _ => BMCVendor::Unknown,
         }
@@ -179,6 +183,7 @@ impl BMCVendor {
         match self {
             BMCVendor::Lenovo => "Lenovo",
             BMCVendor::LenovoAMI => "LenovoAMI",
+            BMCVendor::Asus => "Asus",
             BMCVendor::GigaComputing => "GigaComputing",
             BMCVendor::Dell => "Dell",
             BMCVendor::Supermicro => "Supermicro",
@@ -272,6 +277,12 @@ mod tests {
                     BMCVendor::GigaComputing,
                     "gigacomputing".to_string(),
                     "GigaComputing".to_string(),
+                    VendorPredicates::default(),
+                ),
+                "AsUsGb300" => (
+                    BMCVendor::Asus,
+                    "asus".to_string(),
+                    "Asus".to_string(),
                     VendorPredicates::default(),
                 ),
                 "DELL" => (
@@ -373,6 +384,8 @@ mod tests {
                 "Supermicro" => BMCVendor::Supermicro,
                 "Giga Computing" => BMCVendor::GigaComputing,
                 "HPE" => BMCVendor::Hpe,
+                "ASUSTek COMPUTER INC." => BMCVendor::Asus,
+                "ASUSTek COMPUTER INC.           " => BMCVendor::Asus,
             }
 
             "unknown system vendors" {

@@ -531,6 +531,7 @@ pub trait BmcCredentialOps: RedfishClientPool + sealed::Sealed {
             RedfishVendor::AMI
             | RedfishVendor::LenovoAMI
             | RedfishVendor::LenovoGB300
+            | RedfishVendor::AsusGB300
             | RedfishVendor::GigaComputingAMI => {
                 match client
                     .change_password(curr_user.as_str(), new_password.as_str())

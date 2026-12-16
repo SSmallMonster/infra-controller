@@ -32,7 +32,7 @@ use crate::chassis::ExploredChassisCollection;
 use crate::computer_system::{self, ExploredComputerSystem};
 use crate::{
     Config, Error, ErrorClass, build_chassis_explore_config, hw, hw_type, is_bluefield_system_id,
-    nv_generate_exploration_report,
+    nv_generate_exploration_report, should_restrict_expand,
 };
 
 /// Resolve the [`hw::HwType`] for an endpoint, running only the chassis +
@@ -53,6 +53,9 @@ pub async fn detect_hw_type<B: Bmc>(
     config: &Config<'_, B>,
 ) -> Result<Option<hw::HwType>, Error<B>> {
     let chassis_explore_config = build_chassis_explore_config(&root);
+    if should_restrict_expand(&root) {
+        root = root.as_ref().clone().restrict_expand().into();
+    }
     let explored_chassis =
         ExploredChassisCollection::explore(&root, &chassis_explore_config).await?;
 

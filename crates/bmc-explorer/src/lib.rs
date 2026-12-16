@@ -143,8 +143,24 @@ fn should_fetch_bf4_chassis_except_irot_nic(odata_id: &ODataId) -> bool {
     odata_id.last_segment() != Some("BlueField_IRoT_NIC_0")
 }
 
-/// Builds the chassis exploration config shared by [`nv_generate_exploration_report`]
-/// and the [`detect_hw_type`] accessor, so detection cannot drift between them.
+/// ServiceRoot vendor reported by ASUS GB300 BMCs. Firmware may pad it with
+/// trailing spaces, so compare via [`is_asus_vendor`].
+const ASUS_VENDOR: &str = "ASUSTek COMPUTER INC.";
+
+fn is_asus_vendor<B: Bmc>(root: &ServiceRoot<B>) -> bool {
+    root.vendor()
+        .is_some_and(|vendor| vendor.into_inner().trim() == ASUS_VENDOR)
+}
+
+/// Whether this endpoint must avoid `$expand` for complete Chassis members.
+pub(crate) fn should_restrict_expand<B: Bmc>(root: &ServiceRoot<B>) -> bool {
+    // ASUS GB300 uses the same AMI firmware family as the supported GB300
+    // platforms, but advertises itself as ASUSTek rather than AMI. Its
+    // expanded Chassis members omit required fields such as `Id`; standalone
+    // member GETs are complete, so exploration must use those instead.
+    is_asus_vendor(root)
+}
+
 fn build_chassis_explore_config<B: Bmc>(root: &ServiceRoot<B>) -> chassis::Config {
     let is_nvidia_vendor = root.vendor() == Some(Vendor::new("Nvidia"))
         || root.vendor() == Some(Vendor::new("NVIDIA"));
@@ -195,6 +211,9 @@ pub async fn nv_generate_exploration_report<B: Bmc>(
     config: &Config<'_, B>,
 ) -> Result<EndpointExplorationReport, Error<B>> {
     let chassis_explore_config = build_chassis_explore_config(&root);
+    if should_restrict_expand(&root) {
+        root = root.as_ref().clone().restrict_expand().into();
+    }
     let mut explored_chassis =
         ExploredChassisCollection::explore(&root, &chassis_explore_config).await?;
     let explored_inventories = ExploredInventories::explore(&root).await?;
@@ -345,7 +364,7 @@ pub async fn nv_generate_exploration_report<B: Bmc>(
                 need_oem_ami_config_bmc: true,
                 ..Default::default()
             },
-            hw::HwType::LenovoGb300 => manager::Config {
+            hw::HwType::LenovoGb300 | hw::HwType::AsusGb300 => manager::Config {
                 need_host_interfaces: true,
                 ..Default::default()
             },
@@ -384,6 +403,7 @@ pub async fn nv_generate_exploration_report<B: Bmc>(
             Some(hw::HwType::LenovoAmi) => true,
             Some(
                 hw::HwType::LenovoGb300
+                | hw::HwType::AsusGb300
                 | hw::HwType::DgxGb300
                 | hw::HwType::SupermicroGb300
                 | hw::HwType::VeraRubin,
@@ -621,6 +641,9 @@ pub(crate) fn hw_type<B: Bmc>(
         if explored_chassis.is_lenovo() {
             return Some(hw::HwType::LenovoGb300);
         }
+        if is_asus_vendor(root) {
+            return Some(hw::HwType::AsusGb300);
+        }
         // DGX GB300: NVIDIA "GB BMC" host (same BMC family as GB200). Resolved here, ahead of
         // the GB200 arm below, since it shares GB200's ServiceRoot signature -- the GB300 GPU
         // chassis (`is_gb300()`) is what distinguishes it from a real GB200.
@@ -649,6 +672,7 @@ pub(crate) fn hw_type<B: Bmc>(
                 Some(hw::HwType::GigaComputingAmi)
             }
             "AMI" => Some(hw::HwType::Ami),
+            vendor if vendor.trim() == ASUS_VENDOR => Some(hw::HwType::AsusGb300),
             "Dell" => Some(hw::HwType::Dell),
             "Lenovo" if oem_id == Some("Ami") => Some(hw::HwType::LenovoAmi),
             "Lenovo" if oem_id != Some("Ami") => Some(hw::HwType::Lenovo),
@@ -739,7 +763,7 @@ fn lockdown_status<B: Bmc>(
         // attribute nor the OEM ConfigBMC endpoint. Lockdown is read from the
         // USB support attribute (attribute-id prefixed enum, e.g.
         // "USB000Disabled") together with the host interface state.
-        hw::HwType::LenovoGb300 => {
+        hw::HwType::LenovoGb300 | hw::HwType::AsusGb300 => {
             let bios = bios.as_ref().ok_or_else(Error::bmc_not_provided("bios"))?;
             let usb000 = bios.attribute("USB000");
             let usb000 = usb000.as_ref().and_then(|v| v.str_value());
@@ -1399,6 +1423,38 @@ fn machine_setup_status<B: Bmc>(
                             path.inner().contains(&mac_str)
                                 && path.inner().contains("/IPv4(")
                                 && path.inner().ends_with("/Uri()")
+                        })
+                    });
+                if let Some(diff) = compare_boot_options(expected, actual) {
+                    diffs.push(diff)
+                }
+            }
+        }
+
+        hw::HwType::AsusGb300 => {
+            // ASUS GB300 uses the AMI Grace BIOS prefix format. Its firmware does not expose
+            // the Lenovo-only infinite-boot retry attributes, so verify only standard secure
+            // boot state and the PXE entry selected by the configured host MAC.
+            if explored_system
+                .secure_boot_status()
+                .is_ok_and(|s| s.is_some_and(|s| s.is_enabled))
+            {
+                diffs.push(MachineSetupDiff {
+                    key: "SecureBoot".to_string(),
+                    expected: "false".to_string(),
+                    actual: "true".to_string(),
+                })
+            }
+            if let Some(mac) = boot_interface_mac {
+                let actual = explored_system.boot_order_first_option();
+                let mac_str = format!("/MAC({},", mac.to_string().replace(":", ""));
+                let expected = explored_system
+                    .boot_options
+                    .iter()
+                    .flatten()
+                    .find(|option| {
+                        option.uefi_device_path().is_some_and(|path| {
+                            path.inner().contains(&mac_str) && path.inner().contains("/IPv4(")
                         })
                     });
                 if let Some(diff) = compare_boot_options(expected, actual) {
