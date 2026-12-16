@@ -143,13 +143,22 @@ fn should_fetch_bf4_chassis_except_irot_nic(odata_id: &ODataId) -> bool {
     odata_id.last_segment() != Some("BlueField_IRoT_NIC_0")
 }
 
+/// ServiceRoot vendor reported by ASUS GB300 BMCs. Firmware may pad it with
+/// trailing spaces, so compare via [`is_asus_vendor`].
+const ASUS_VENDOR: &str = "ASUSTek COMPUTER INC.";
+
+fn is_asus_vendor<B: Bmc>(root: &ServiceRoot<B>) -> bool {
+    root.vendor()
+        .is_some_and(|vendor| vendor.into_inner().trim() == ASUS_VENDOR)
+}
+
 /// Whether this endpoint must avoid `$expand` for complete Chassis members.
 pub(crate) fn should_restrict_expand<B: Bmc>(root: &ServiceRoot<B>) -> bool {
     // ASUS GB300 uses the same AMI firmware family as the supported GB300
     // platforms, but advertises itself as ASUSTek rather than AMI. Its
     // expanded Chassis members omit required fields such as `Id`; standalone
     // member GETs are complete, so exploration must use those instead.
-    root.vendor() == Some(Vendor::new("ASUSTek COMPUTER INC."))
+    is_asus_vendor(root)
 }
 
 fn build_chassis_explore_config<B: Bmc>(root: &ServiceRoot<B>) -> chassis::Config {
@@ -632,7 +641,7 @@ pub(crate) fn hw_type<B: Bmc>(
         if explored_chassis.is_lenovo() {
             return Some(hw::HwType::LenovoGb300);
         }
-        if root.vendor() == Some(Vendor::new("ASUSTek COMPUTER INC.")) {
+        if is_asus_vendor(root) {
             return Some(hw::HwType::AsusGb300);
         }
         // DGX GB300: NVIDIA "GB BMC" host (same BMC family as GB200). Resolved here, ahead of
@@ -663,7 +672,7 @@ pub(crate) fn hw_type<B: Bmc>(
                 Some(hw::HwType::GigaComputingAmi)
             }
             "AMI" => Some(hw::HwType::Ami),
-            "ASUSTek COMPUTER INC." => Some(hw::HwType::AsusGb300),
+            vendor if vendor.trim() == ASUS_VENDOR => Some(hw::HwType::AsusGb300),
             "Dell" => Some(hw::HwType::Dell),
             "Lenovo" if oem_id == Some("Ami") => Some(hw::HwType::LenovoAmi),
             "Lenovo" if oem_id != Some("Ami") => Some(hw::HwType::Lenovo),
