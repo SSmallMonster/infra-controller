@@ -26,7 +26,6 @@ use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use nv_redfish::ServiceRoot;
 use nv_redfish::core::{Bmc, ToSnakeCase};
 use nv_redfish::schema::manager::Manager as ManagerSchema;
 
@@ -82,7 +81,7 @@ where
     }
 
     async fn run_iteration(&mut self) -> Result<IterationResult, HealthError> {
-        let service_root = ServiceRoot::new(self.bmc.clone()).await?;
+        let service_root = crate::service_root::open(self.bmc.clone()).await?;
         let managers = match service_root.managers().await? {
             Some(collection) => collection.members().await?,
             None => Vec::new(),

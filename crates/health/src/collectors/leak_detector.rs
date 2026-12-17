@@ -18,7 +18,6 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use nv_redfish::ServiceRoot;
 use nv_redfish::core::{Bmc, EntityTypeRef, ODataId, ToSnakeCase};
 use nv_redfish::resource::State;
 use nv_redfish::schema::leak_detector::{DetectorState, LeakDetector};
@@ -155,7 +154,7 @@ where
     }
 
     async fn discover_leak_detectors(&self) -> Result<Vec<ODataId>, HealthError> {
-        let service_root = ServiceRoot::new(self.bmc.clone()).await?;
+        let service_root = crate::service_root::open(self.bmc.clone()).await?;
         let Some(chassis_collection) = service_root.chassis().await? else {
             return Ok(Vec::new());
         };
