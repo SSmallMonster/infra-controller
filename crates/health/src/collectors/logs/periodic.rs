@@ -34,7 +34,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base64::Engine;
-use nv_redfish::ServiceRoot;
 use nv_redfish::core::{Bmc, EntityTypeRef, FilterQuery, ODataETag, ODataId, ReferenceLeaf};
 use nv_redfish::log_service::LogService;
 use nv_redfish::schema::log_entry::LogEntry;
@@ -318,7 +317,7 @@ impl<B: Bmc + 'static> LogsCollector<B> {
     }
 
     async fn discover_log_services(&self) -> Result<Vec<ServiceRef>, HealthError> {
-        let service_root = ServiceRoot::new(self.bmc.clone()).await?;
+        let service_root = crate::service_root::open(self.bmc.clone()).await?;
 
         let mut services = Vec::new();
         let mut seen_ids = HashSet::new();

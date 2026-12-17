@@ -33,7 +33,6 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use nv_redfish::ServiceRoot;
 use nv_redfish::core::Bmc;
 use nv_redfish::oem::nvidia::OEM_KEY;
 use nv_redfish::oem::nvidia::schema::nvidia_metric_report::NvidiaMetricReport;
@@ -133,7 +132,7 @@ impl<B: Bmc + 'static> PeriodicCollector<B> for TelemetryCollector<B> {
     }
 
     async fn run_iteration(&mut self) -> Result<IterationResult, HealthError> {
-        let service_root = ServiceRoot::new(self.bmc.clone()).await?;
+        let service_root = crate::service_root::open(self.bmc.clone()).await?;
         let Some(telemetry_service) = service_root.telemetry_service().await? else {
             tracing::debug!(
                 bmc_address = ?self.endpoint.addr,

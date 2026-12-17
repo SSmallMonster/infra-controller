@@ -18,7 +18,6 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use nv_redfish::ServiceRoot;
 use nv_redfish::core::Bmc;
 
 use crate::HealthError;
@@ -79,7 +78,7 @@ impl<B: Bmc + 'static> FirmwareCollector<B> {
     }
 
     async fn run_firmware_iteration(&self) -> Result<IterationResult, HealthError> {
-        let service_root = ServiceRoot::new(self.bmc.clone()).await?;
+        let service_root = crate::service_root::open(self.bmc.clone()).await?;
         let Some(update_service) = service_root.update_service().await? else {
             return Ok(IterationResult {
                 refresh_triggered: true,
