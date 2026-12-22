@@ -23,7 +23,6 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use futures::stream::BoxStream;
 use futures::{StreamExt, TryStreamExt};
-use nv_redfish::ServiceRoot;
 use nv_redfish::core::{Bmc, BmcError as _, BmcErrorClass, EntityTypeRef as _};
 use nv_redfish::event_service::{EventDestination, EventStreamPayload, SubscriptionType};
 use prometheus::{Counter, Gauge, Histogram, HistogramOpts, IntCounter, IntGauge, Opts};
@@ -220,7 +219,7 @@ impl From<SseOpenError> for HealthError {
 pub(crate) async fn open_sse_stream<B: Bmc + 'static>(
     bmc: Arc<B>,
 ) -> Result<(SseStream, OpenedDestination<B>), SseOpenError> {
-    let root = ServiceRoot::new(bmc)
+    let root = crate::service_root::open(bmc)
         .await
         .map_err(|e| SseOpenError::Setup(HealthError::BmcError(Box::new(e))))?;
 

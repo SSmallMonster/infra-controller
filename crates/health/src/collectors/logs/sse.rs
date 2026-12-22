@@ -24,7 +24,6 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use futures::StreamExt;
-use nv_redfish::ServiceRoot;
 use nv_redfish::core::{Bmc, BmcError as _, BmcErrorClass, EntityTypeRef, NavProperty};
 use nv_redfish::event_service::{Event, EventDestination, EventStreamPayload, SubscriptionType};
 use tokio::sync::Semaphore;
@@ -226,7 +225,9 @@ impl<B: Bmc + 'static> SseLogCollector<B> {
         let deadline = Instant::now() + self.close_timeout;
 
         let listed = tokio::time::timeout_at(deadline, async {
-            let root = ServiceRoot::new(Arc::clone(&self.bmc)).await.ok()?;
+            let root = crate::service_root::open(Arc::clone(&self.bmc))
+                .await
+                .ok()?;
 
             root.event_service().await.ok()??.subscriptions().await.ok()
         })
@@ -1238,7 +1239,7 @@ mod tests {
                     f64::from(leak)
                 );
 
-                let event_service = ServiceRoot::new(Arc::clone(&bmc))
+                let event_service = crate::service_root::open(Arc::clone(&bmc))
                     .await
                     .expect("service root")
                     .event_service()

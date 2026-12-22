@@ -21,7 +21,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use futures::{StreamExt, stream};
-use nv_redfish::ServiceRoot;
 use nv_redfish::core::{Bmc, EntityTypeRef, ToSnakeCase};
 
 use crate::HealthError;
@@ -160,7 +159,7 @@ impl<B: Bmc + 'static> EntityDiscoveryCollector<B> {
         &self,
         fetch_failures: &AtomicUsize,
     ) -> Result<Vec<DiscoveredEntity<B>>, HealthError> {
-        let service_root = ServiceRoot::new(self.bmc.clone()).await?;
+        let service_root = crate::service_root::open(self.bmc.clone()).await?;
 
         let mut entities = Vec::new();
         let mut sensor_ids = HashSet::new();

@@ -35,6 +35,7 @@ pub mod limiter;
 pub mod metrics;
 pub mod otlp;
 pub mod processor;
+mod service_root;
 pub mod sharding;
 pub mod sink;
 mod static_credentials;
